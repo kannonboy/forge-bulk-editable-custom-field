@@ -1,0 +1,43 @@
+modules:
+  jira:customField:
+    - key: forge-bulk-editable-custom-field-custom-field-ui-kit-2-hello-world
+      name: forge-bulk-editable-custom-field
+      description: A hello world custom field.
+      type: string
+      validation:
+        expression: >
+          value != null && 
+          value.value != null && 
+          value.signature != null &&
+          typeof value.value == "string" &&
+          typeof value.signature == "string" &&
+          ["apple", "banana"].includes(value.value) &&
+          value.signature.length == 8 &&
+          value.signature.matches("^[0-9a-f]+$")
+        errorMessage: "Invalid field value or signature. Please use the custom field editor."
+      view:
+        render: native
+        resource: main
+        experience:
+          - issue-view
+          - portal-view
+      edit:
+        resource: edit
+        render: native
+        isInline: true
+        experience:
+          - issue-create
+          - issue-transition
+          - issue-view
+          - portal-request
+resources:
+  - key: main
+    path: src/frontend/index.jsx
+  - key: edit
+    path: src/frontend/edit.jsx
+app:
+  runtime:
+    name: nodejs22.x
+    memoryMB: 256
+    architecture: arm64
+  id: ari:cloud:ecosystem::app/2fedde28-7088-4f41-8ed1-47ae60ae3f19
