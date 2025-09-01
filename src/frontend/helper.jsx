@@ -1,6 +1,7 @@
 import React, { useState, useCallback, useEffect } from 'react';
-import ForgeReconciler, { Select, Stack, Box, Heading, SectionMessage, Button, Label, RequiredAsterisk, CodeBlock, Text } from '@forge/react';
-import { view, requestJira } from '@forge/bridge';
+import ForgeReconciler, { Select, Stack, Box, SectionMessage, Button, Label, RequiredAsterisk, CodeBlock, Text } from '@forge/react';
+import { view } from '@forge/bridge';
+import { signFieldValue, SELECT_OPTIONS } from './utils';
 
 const Edit = () => {
   const [inputValue, setInputValue] = useState('');
@@ -13,52 +14,18 @@ const Edit = () => {
     });
   }, []);
 
-  // Generate a random secret key for this field value
-  const generateSecretKey = () => {
-    return Math.random().toString(36).substring(2, 15) + Math.random().toString(36).substring(2, 15);
-  };
-
   const onSubmit = useCallback(async () => {
     console.log('context:', context);
     console.log('inputValue:', inputValue);
     try {
-      if (!context || !inputValue) {
-        console.error('Missing context or inputValue');
-        return;
-      }
-
-      // Generate a random secret key
-      const updateKey = generateSecretKey();
-      
-      // Create the field value object with the secret key
-      const fieldValueObject = { value: inputValue, updateKey };
-      const propertyKey = `updateKey.${updateKey}`;
-
-      // Store the field value object as a user entity property using the secret key
-      const response = await requestJira(`/rest/api/3/user/properties/${propertyKey}?accountId=${context.accountId}`, {
-        method: 'PUT',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify(fieldValueObject)
-      });
-
-      if (!response.ok) {
-        throw new Error(`Failed to store field value: ${response.statusText}`);
-      }
-
+      const fieldValueObject = await signFieldValue(inputValue, context);
       console.log("fieldValueObject:", fieldValueObject);
-      // Submit the field value object
+      // Set the saved value for display
       setSavedValue(JSON.stringify(fieldValueObject, null, 2));
     } catch (e) {
       console.error(e);
     }
-  }, [view, inputValue, context]);
-
-  const selectOptions = [
-    { label: 'Apple', value: 'apple' },
-    { label: 'Banana', value: 'banana' }
-  ];
+  }, [inputValue, context]);
 
   const handleOnChange = useCallback((e) => {
     setInputValue(e.value);
@@ -71,7 +38,7 @@ const Edit = () => {
       <SectionMessage appearance="warning">This form must be used when updating Forge custom fields or your bulk update will be rejected.</SectionMessage>
       <Box>
         <Label labelFor='select'>Select a value:<RequiredAsterisk /></Label>
-        <Select id="select" appearance="default" options={selectOptions} onChange={handleOnChange} />
+        <Select id="select" appearance="default" options={SELECT_OPTIONS} onChange={handleOnChange} />
       </Box>
       <Box>
         <Button appearance="primary" onClick={onSubmit} disabled={!inputValue}>Generate field value</Button>

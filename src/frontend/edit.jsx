@@ -1,7 +1,8 @@
 import React, { useState, useCallback, useEffect } from 'react';
 import ForgeReconciler, { Select } from '@forge/react';
 import { CustomFieldEdit } from '@forge/react/jira';
-import { view, requestJira } from '@forge/bridge';
+import { view } from '@forge/bridge';
+import { signFieldValue, SELECT_OPTIONS } from './utils';
 
 const Edit = () => {
   const [value, setValue] = useState('');
@@ -17,49 +18,15 @@ const Edit = () => {
     });
   }, []);
 
-  // Generate a random secret key for this field value
-  const generateSecretKey = () => {
-    return Math.random().toString(36).substring(2, 15) + Math.random().toString(36).substring(2, 15);
-  };
-
   const onSubmit = useCallback(async () => {
     try {
-      if (!context || !value) {
-        console.error('Missing context or value');
-        return;
-      }
-
-      // Generate a random secret key
-      const updateKey = generateSecretKey();
-      
-      // Create the field value object with the secret key
-      const fieldValueObject = { value, updateKey };
-      const propertyKey = `updateKey.${updateKey}`;
-
-      // Store the field value object as a user entity property using the secret key
-      const response = await requestJira(`/rest/api/3/user/properties/${propertyKey}?accountId=${context.accountId}`, {
-        method: 'PUT',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify(fieldValueObject)
-      });
-
-      if (!response.ok) {
-        throw new Error(`Failed to store field value: ${response.statusText}`);
-      }
-
+      const fieldValueObject = await signFieldValue(value, context);
       // Submit the field value object
       await view.submit(fieldValueObject);
     } catch (e) {
       console.error(e);
     }
-  }, [view, value, context]);
-
-  const selectOptions = [
-    { label: 'Apple', value: 'apple' },
-    { label: 'Banana', value: 'banana' }
-  ];
+  }, [value, context]);
 
   const handleOnChange = useCallback((e) => {
     setValue(e.value);
@@ -67,7 +34,7 @@ const Edit = () => {
 
   return (
     <CustomFieldEdit onSubmit={onSubmit} hideActionButtons>
-      <Select appearance="default" options={selectOptions} onChange={handleOnChange} />
+      <Select appearance="default" options={SELECT_OPTIONS} onChange={handleOnChange} />
     </CustomFieldEdit>
   );
 };
