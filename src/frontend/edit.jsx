@@ -1,7 +1,7 @@
 import React, { useState, useCallback, useEffect } from 'react';
 import ForgeReconciler, { Select } from '@forge/react';
 import { CustomFieldEdit } from '@forge/react/jira';
-import { view } from '@forge/bridge';
+import { view, requestJira } from '@forge/bridge';
 
 const Edit = () => {
   const [value, setValue] = useState('');
@@ -17,21 +17,9 @@ const Edit = () => {
     });
   }, []);
 
-  // Simple hash function for demonstration (in production, use a proper crypto library)
-  const simpleHash = (str) => {
-    let hash = 0;
-    for (let i = 0; i < str.length; i++) {
-      const char = str.charCodeAt(i);
-      hash = ((hash << 5) - hash) + char;
-      hash = hash & hash; // Convert to 32-bit integer
-    }
-    return Math.abs(hash).toString(16).padStart(8, '0');
-  };
-
-  const generateSignature = (fieldValue, issueKey, secretKey) => {
-    const input = fieldValue + secretKey + issueKey;
-    // Using a simple hash for demo - in production, use crypto.sha256
-    return simpleHash(input).substring(0, 40);
+  // Generate a random secret key for this field value
+  const generateSecretKey = () => {
+    return Math.random().toString(36).substring(2, 15) + Math.random().toString(36).substring(2, 15);
   };
 
   const onSubmit = useCallback(async () => {
@@ -41,15 +29,28 @@ const Edit = () => {
         return;
       }
 
-      const secretKey = "YOUR_SECRET_KEY"; // In production, this should be securely managed
-      const issueKey = context.extension.issue.key;
+      // Generate a random secret key
+      const updateKey = generateSecretKey();
       
-      const signedValue = {
-        value: value,
-        signature: generateSignature(value, issueKey, secretKey)
-      };
+      // Create the field value object with the secret key
+      const fieldValueObject = { value, updateKey };
+      const propertyKey = `updateKey.${updateKey}`;
 
-      await view.submit(signedValue);
+      // Store the field value object as a user entity property using the secret key
+      const response = await requestJira(`/rest/api/3/user/properties/${propertyKey}?accountId=${context.accountId}`, {
+        method: 'PUT',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify(fieldValueObject)
+      });
+
+      if (!response.ok) {
+        throw new Error(`Failed to store field value: ${response.statusText}`);
+      }
+
+      // Submit the field value object
+      await view.submit(fieldValueObject);
     } catch (e) {
       console.error(e);
     }

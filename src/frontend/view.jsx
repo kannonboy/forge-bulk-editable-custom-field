@@ -10,12 +10,7 @@ const View = () => {
   useEffect(() => {
     view.getContext().then((context) => { 
       const value = context.extension.fieldValue;
-      // Extract the actual value from the signed object, or use the raw value for backward compatibility
-      if (value && typeof value === 'object' && value.value) {
-        setFieldValue(value.value);
-      } else {
-        setFieldValue(value);
-      }
+      setFieldValue(value.value);
     });
   }, []);
 
